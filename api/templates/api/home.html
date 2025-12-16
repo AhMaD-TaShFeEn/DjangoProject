@@ -1,0 +1,228 @@
+<!doctype html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <title>Amazon Sale Report</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            max-width: 1200px;
+            margin: 32px auto;
+            padding: 0 16px;
+            background: #f9fafb;
+            color: #1f2937;
+        }
+
+        h1 {
+            color: #4f46e5;
+            margin-bottom: 8px;
+        }
+
+        h2 {
+            color: #111827;
+            margin-top: 0;
+        }
+
+        a {
+            color: #4f46e5;
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+
+        .top-links {
+            margin-bottom: 24px;
+            padding: 12px 16px;
+            background: #eef2ff;
+            border-radius: 10px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 14px;
+            padding: 18px 20px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.04);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .card p {
+            margin: 0 0 12px;
+        }
+
+        .card form {
+            padding: 4px 2px;
+        }
+
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+        }
+
+        label {
+            display: block;
+            margin-top: 10px;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            padding: 10px 12px;
+            margin-top: 6px;
+            border-radius: 8px;
+            border: 1px solid #d1d5db;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.15);
+        }
+
+        button {
+            margin-top: 14px;
+            padding: 10px 16px;
+            border-radius: 10px;
+            border: none;
+            background: #4f46e5;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s ease, transform 0.1s ease;
+        }
+
+        button:hover {
+            background: #4338ca;
+            transform: translateY(-1px);
+        }
+
+        pre {
+            background: #0f172a;
+            color: #e5e7eb;
+            padding: 14px;
+            border-radius: 10px;
+            overflow: auto;
+            font-size: 13px;
+            margin-top: 12px;
+        }
+
+        .result-title {
+            margin-top: 14px;
+            font-weight: 600;
+            color: #4f46e5;
+        }
+    </style>
+
+</head>
+
+<body>
+
+    <h1>Amazon Sale Report - Dashboard</h1>
+
+    <div class="top-links">
+        <a href="/api/docs/">Swagger UI</a> |
+        <a href="/api/schema/">OpenAPI JSON</a> |
+        <a href="/admin/">Admin</a> |
+        <a href="/logout/">Logout</a>
+    </div>
+
+
+    <div class="grid">
+        <div class="card">
+            <h2>Orders Search</h2>
+            <form method="post" action="/ui/orders-search/">
+                {% csrf_token %}
+                {{ orders_search_form.as_p }}
+                <button type="submit">Search</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h2>Order Detail</h2>
+            <form method="post" action="/ui/order-detail/">
+                {% csrf_token %}
+                {{ order_detail_form.as_p }}
+                <button type="submit">Go</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h2>Revenue by Category</h2>
+            <form method="post" action="/ui/revenue-by-category/">
+                {% csrf_token %}
+                {{ revenue_form.as_p }}
+                <button type="submit">Run</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h2>Cancellation Rate by State</h2>
+            <form method="post" action="/ui/cancellation-rate/">
+                {% csrf_token %}
+                {{ cancel_rate_form.as_p }}
+                <button type="submit">Run</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h2>Create Order Line (POST)</h2>
+            <form method="post" action="/ui/create-order-line/">
+                {% csrf_token %}
+                {{ create_line_form.as_p }}
+                <button type="submit">Create</button>
+            </form>
+            {% if create_line_result %}
+            <div class="result-title">Result</div>
+            <pre>{{ create_line_result|safe }}</pre>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <h2>Update Order Line (PATCH)</h2>
+            <form method="post" action="/ui/patch-order-line/">
+                {% csrf_token %}
+                {{ patch_line_form.as_p }}
+                <button type="submit">Update</button>
+            </form>
+            {% if patch_line_result %}
+            <div class="result-title">Result</div>
+            <pre>{{ patch_line_result|safe }}</pre>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <h2>Delete Order Line (DELETE)</h2>
+            <form method="post" action="/ui/delete-order-line/">
+                {% csrf_token %}
+                {{ delete_line_form.as_p }}
+                <button type="submit">Delete</button>
+            </form>
+            {% if delete_line_result %}
+            <div class="result-title">Result</div>
+            <pre>{{ delete_line_result|safe }}</pre>
+            {% endif %}
+        </div>
+    </div>
+
+</body>
+
+</html>
