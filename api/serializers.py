@@ -29,10 +29,6 @@ class OrderLineSerializer(serializers.ModelSerializer):
 
 
 class OrderListSerializer(serializers.ModelSerializer):
-    """
-    List view serializer. Assumes the queryset is annotated with:
-    line_count, total_qty, total_amount
-    """
     state = serializers.CharField(source="address.state", allow_null=True)
 
     line_count = serializers.IntegerField(read_only=True)
@@ -78,7 +74,6 @@ class OrderDetailSerializer(serializers.ModelSerializer):
         ]
 
     def get_summary(self, obj: Order):
-        # This avoids extra DB work if lines are prefetched.
         lines = getattr(obj, "lines", None)
         if hasattr(lines, "all"):
             qs = obj.lines.all()
@@ -96,8 +91,6 @@ class OrderDetailSerializer(serializers.ModelSerializer):
             "total_amount": agg["total_amount"],
         }
 
-
-# ---------- POST /api/order-lines/ payload serializers ----------
 
 class OrderCreateSerializer(serializers.Serializer):
     order_id = serializers.CharField(max_length=32)

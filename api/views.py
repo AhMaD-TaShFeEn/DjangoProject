@@ -42,10 +42,6 @@ from rest_framework.request import Request
 factory = APIRequestFactory()
 
 def safe_parse_date(value: str):
-    """
-    Django 6 may raise ValueError for invalid ISO dates.
-    We normalize behavior: return None for invalid input.
-    """
     if not value:
         return None
     try:
@@ -72,7 +68,6 @@ def ui_orders_search(request):
         return render(request, "api/home.html", {"orders_search_form": form})
 
     params = {k: v for k, v in form.cleaned_data.items() if v not in [None, "", False]}
-    # dates need isoformat
     if "start" in params: params["start"] = params["start"].isoformat()
     if "end" in params: params["end"] = params["end"].isoformat()
 
@@ -146,9 +141,8 @@ def ui_create_order_line(request):
     }
 
     drf_request = factory.post("/api/order-lines/", payload, format="json")
-    response = create_order_line(drf_request)  # calls your existing DRF view
+    response = create_order_line(drf_request)
 
-    # Re-render homepage with response shown
     context = {
         "create_line_form": OrderLineCreateForm(),
         "create_line_result": getattr(response, "data", None),
@@ -208,10 +202,6 @@ def ui_delete_order_line(request):
     return render(request, "api/home.html", context)
 
 
-# -------------------------
-# Endpoint 2: Order detail
-# GET /api/orders/<order_id>/
-# -------------------------
 @api_view(["GET"])
 def order_detail(request, order_id: str):
     try:
@@ -228,10 +218,6 @@ def order_detail(request, order_id: str):
     return Response(data)
 
 
-# -------------------------
-# Endpoint 5: Create OrderLine
-# POST /api/order-lines/
-# -------------------------
 @api_view(["POST"])
 def create_order_line(request):
     payload = OrderLineCreateRequestSerializer(data=request.data)
@@ -242,7 +228,6 @@ def create_order_line(request):
     address_data = v["address"]
     line_data = v["line"]
 
-    # Normalize optional text fields
     fulfilled_by = (v.get("fulfilled_by") or "").strip() or None
 
     with transaction.atomic():
@@ -258,7 +243,6 @@ def create_order_line(request):
             },
         )
 
-        # If order already exists, we update its fields (keep it simple & deterministic)
         if not created:
             order.order_date = v["order_date"]
             order.sales_channel = v["sales_channel"]
@@ -294,10 +278,6 @@ def create_order_line(request):
     )
 
 
-# -------------------------
-# Endpoint 6A: Update OrderLine
-# PATCH /api/order-lines/<id>/
-# -------------------------
 @api_view(["PATCH"])
 def patch_order_line(request, line_id: int):
     try:
@@ -312,10 +292,6 @@ def patch_order_line(request, line_id: int):
     return Response({"updated": True, "id": line.id, **serializer.data})
 
 
-# -------------------------
-# Endpoint 6B: Delete OrderLine
-# DELETE /api/order-lines/<id>/
-# -------------------------
 @api_view(["DELETE"])
 def delete_order_line(request, line_id: int):
     try:
@@ -330,11 +306,6 @@ def delete_order_line(request, line_id: int):
 
 @api_view(["GET"])
 def orders_search(request):
-    """
-    GET /api/orders/?start=&end=&state=&category=&status=&b2b=&min_amount=&limit=&offset=
-    Returns Orders with summary annotations (line_count, total_qty, total_amount).
-    """
-    # --- parse & validate query params ---
     start_raw = request.query_params.get("start")
     end_raw = request.query_params.get("end")
     state = request.query_params.get("state")
@@ -386,7 +357,6 @@ def orders_search(request):
         if min_amount < 0:
             return Response({"detail": "'min_amount' must be >= 0."}, status=400)
 
-    # --- base queryset ---
     qs = Order.objects.select_related("address").all()
 
     if start:
@@ -398,13 +368,11 @@ def orders_search(request):
     if state:
         qs = qs.filter(address__state__iexact=state)
 
-    # Filtering through OrderLine joins:
     if category:
         qs = qs.filter(lines__category__iexact=category)
     if status_q:
         qs = qs.filter(lines__status__iexact=status_q)
 
-    # Annotate summaries:
     qs = qs.annotate(
         line_count=Count("lines", distinct=True),
         total_qty=Coalesce(Sum("lines__qty"), Value(0), output_field=IntegerField()),
@@ -419,14 +387,12 @@ def orders_search(request):
     if min_amount is not None:
         qs = qs.filter(total_amount__gte=min_amount)
 
-    # Stable ordering (most recent first, then id)
     qs = qs.order_by("-order_date", "order_id")
 
     total_count = qs.count()
     page = qs[offset: offset + limit]
 
-    # Use your existing list serializer (it expects annotations exist)
-    from .serializers import OrderListSerializer  # local import to avoid circular issues
+    from .serializers import OrderListSerializer
     data = OrderListSerializer(page, many=True).data
 
     return Response(
@@ -440,9 +406,6 @@ def orders_search(request):
 
 @api_view(["GET"])
 def revenue_by_category(request):
-    """
-    GET /api/analytics/revenue-by-category/?start=&end=&state=&top=
-    """
     start_raw = request.query_params.get("start")
     end_raw = request.query_params.get("end")
     state = request.query_params.get("state")
@@ -499,9 +462,6 @@ def revenue_by_category(request):
 
 @api_view(["GET"])
 def cancellation_rate_by_state(request):
-    """
-    GET /api/analytics/cancellation-rate-by-state/?start=&end=&category=&top=
-    """
     start_raw = request.query_params.get("start")
     end_raw = request.query_params.get("end")
     category = request.query_params.get("category")
@@ -532,8 +492,6 @@ def cancellation_rate_by_state(request):
     if category:
         qs = qs.filter(category__iexact=category)
 
-    # Status normalization: we treat 'Cancelled' as cancelled; and any status containing 'Returned' as returned.
-    # If your dataset has different variants, we can expand these rules later.
     rows = (
         qs.values("order__address__state")
         .annotate(
@@ -544,7 +502,6 @@ def cancellation_rate_by_state(request):
         .order_by("-total_lines")[:top]
     )
 
-    # Add rates (safe division)
     out = []
     for r in rows:
         total = r["total_lines"] or 0

@@ -10,7 +10,6 @@ from api.models import Order, Address, OrderLine
 class TestOrdersEndpoints(TestCase):
     @classmethod
     def setUpTestData(cls):
-        # Order A: Maharashtra, T-shirt, Shipped
         cls.o1 = Order.objects.create(
             order_id="ORD-001",
             order_date=date(2022, 6, 10),
@@ -52,7 +51,6 @@ class TestOrdersEndpoints(TestCase):
             promotion_ids_raw=None,
         )
 
-        # Order B: Delhi, Shoes, Cancelled
         cls.o2 = Order.objects.create(
             order_id="ORD-002",
             order_date=date(2022, 5, 20),
@@ -120,11 +118,9 @@ class TestOrdersEndpoints(TestCase):
         self.assertEqual(results[0]["order_id"], "ORD-001")
 
     def test_orders_search_min_amount_filter(self):
-        # ORD-001 total amount = 499 + 599 = 1098
         resp = self.client.get("/api/orders/?min_amount=1100&limit=10")
         self.assertEqual(resp.status_code, 200)
         results = resp.json()["results"]
-        # ORD-001 should be filtered out; ORD-002 has 1999
         self.assertEqual(len(results), 1)
         self.assertEqual(results[0]["order_id"], "ORD-002")
 

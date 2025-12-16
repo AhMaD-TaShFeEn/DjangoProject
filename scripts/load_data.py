@@ -7,17 +7,15 @@ from datetime import datetime
 import django
 from django.db import transaction
 
-# --- Django setup (so we can run this as a plain script) ---
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.append(str(BASE_DIR))
 
-# IMPORTANT: change 'config' below if your project module is named differently
 os_env_module = "config.settings"
 import os
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", os_env_module)
 django.setup()
 
-from api.models import Order, Address, OrderLine  # noqa: E402
+from api.models import Order, Address, OrderLine
 
 
 CSV_PATH = BASE_DIR / "data" / "Amazon_Sale_Report_stratified_10000.csv"
@@ -43,9 +41,6 @@ def parse_int(value: str, default: int = 0) -> int:
 
 
 def parse_decimal(value: str):
-    """
-    Returns Decimal or None if empty/invalid.
-    """
     if value is None:
         return None
     v = str(value).strip()
@@ -58,9 +53,6 @@ def parse_decimal(value: str):
 
 
 def parse_date_mmddyy(value: str):
-    """
-    CSV Date is like '06-29-22' (MM-DD-YY).
-    """
     v = (value or "").strip()
     if not v:
         return None
@@ -77,14 +69,13 @@ def main():
             f"Put your file at: data/Amazon_Sale_Report_stratified_10000.csv"
         )
 
-    # Optional: clean slate for reproducibility (recommended for coursework demo)
     print("Clearing existing data...")
     OrderLine.objects.all().delete()
     Address.objects.all().delete()
     Order.objects.all().delete()
 
     print(f"Loading CSV: {CSV_PATH}")
-    order_cache = {}  # order_id -> Order instance (in-memory cache to reduce DB hits)
+    order_cache = {}
 
     lines_to_create = []
     batch_size = 1000
@@ -97,13 +88,12 @@ def main():
     with CSV_PATH.open("r", encoding="utf-8-sig", newline="") as f:
         reader = csv.DictReader(f)
 
-        # Sanity check: make sure critical columns exist
         required_cols = {
             "Order ID",
             "Date",
             "Status",
             "Fulfilment",
-            "Sales Channel ",  # NOTE: trailing space is real in this dataset
+            "Sales Channel ",
             "ship-service-level",
             "Qty",
             "Amount",
@@ -131,7 +121,6 @@ def main():
 
             order_date = parse_date_mmddyy(row.get("Date"))
             if order_date is None:
-                # Bad/missing date -> skip row (better than corrupting DB)
                 skipped_rows += 1
                 continue
 
@@ -141,7 +130,6 @@ def main():
             fulfilled_by = (row.get("fulfilled-by") or "").strip() or None
             is_b2b = parse_bool(row.get("B2B"))
 
-            # Order: create once per order_id
             order = order_cache.get(order_id)
             if order is None:
                 order = Order.objects.create(
@@ -156,7 +144,6 @@ def main():
                 order_cache[order_id] = order
                 created_orders += 1
 
-                # Address: created once per order
                 Address.objects.create(
                     order=order,
                     city=(row.get("ship-city") or "").strip() or None,
@@ -166,7 +153,6 @@ def main():
                 )
                 created_addresses += 1
 
-            # OrderLine fields
             line = OrderLine(
                 order=order,
                 status=(row.get("Status") or "").strip(),
@@ -189,7 +175,6 @@ def main():
                 created_lines += len(lines_to_create)
                 lines_to_create.clear()
 
-        # Final flush
         if lines_to_create:
             with transaction.atomic():
                 OrderLine.objects.bulk_create(lines_to_create, batch_size=batch_size)

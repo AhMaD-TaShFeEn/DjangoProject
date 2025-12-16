@@ -60,7 +60,6 @@ class CancellationRateForm(forms.Form):
 
 
 class OrderLineCreateForm(forms.Form):
-    # Order fields
     order_id = forms.CharField(required=True)
     order_date = forms.DateField(required=True, widget=forms.DateInput(attrs={"type": "date"}))
     sales_channel = forms.CharField(required=True)
@@ -69,13 +68,11 @@ class OrderLineCreateForm(forms.Form):
     fulfilled_by = forms.CharField(required=False)
     is_b2b = forms.BooleanField(required=False)
 
-    # Address
     city = forms.CharField(required=False)
     state = forms.CharField(required=False)
     postal_code = forms.CharField(required=False)
     country = forms.CharField(required=False)
 
-    # Line
     status = forms.CharField(required=True)
     courier_status = forms.CharField(required=False)
     category = forms.CharField(required=False)
