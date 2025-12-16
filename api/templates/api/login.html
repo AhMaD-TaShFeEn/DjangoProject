@@ -67,6 +67,21 @@
 <body>
     <div class="box">
         <h1>Login</h1>
+        {% if show_demo_creds %}
+        <div style="
+            background:#eef2ff;
+            border:1px solid #c7d2fe;
+            border-radius:10px;
+            padding:12px;
+            margin-bottom:14px;
+            font-size:14px;
+        ">
+            <strong>Demo Login Credentials</strong><br>
+            Username: <code>{{ demo_username }}</code><br>
+            Password: <code>{{ demo_password }}</code>
+        </div>
+        {% endif %}
+
 
         {% if form.non_field_errors %}
         <div class="err">{{ form.non_field_errors }}</div>
